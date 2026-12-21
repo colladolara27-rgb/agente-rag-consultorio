@@ -1,0 +1,53 @@
+{
+  "name": "Proyecto final · Alertas de error",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c35ca4d6-745a-4ebe-8956-73781204e0b9",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "licenciada@consultorio-ejemplo.com",
+        "subject": "=Falla en el asistente: {{ $json.workflow.name }}",
+        "emailType": "text",
+        "message": "=El workflow «{{ $json.workflow.name }}» falló.\n\nNodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nEjecución: {{ $json.execution.url }}\n\nRevisá que n8n, Ollama y las credenciales estén funcionando.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9eea03f6-f242-42a6-87e3-6efe8b31ea75",
+      "name": "Avisar falla del sistema",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        0
+      ],
+      "webhookId": "6cec268e-b6f9-4acd-b3a1-5bcb142e06e3"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Avisar falla del sistema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,178 @@
+{
+  "name": "Proyecto final · Ingesta de documentos (RAG)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Cargar documento del consultorio",
+        "formDescription": "Subí la versión actualizada de las preguntas frecuentes.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Documento",
+              "fieldType": "file",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Subir documento"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "26954139-d68e-4b6e-9288-4f9c2f65d777",
+      "name": "Cargar documento",
+      "webhookId": "1822d198-5038-487b-ba47-8f5831f827fe"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "6d6f4f02-6109-4056-b215-350037f978ff",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "bge-m3:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        272,
+        208
+      ],
+      "id": "c90b66d8-f210-4445-9b4c-f25e4ffeae56",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        256
+      ],
+      "id": "58d4ee61-da3b-496f-a1dd-9163112cbedb",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        496,
+        352
+      ],
+      "id": "13e4dc61-4719-4991-be26-b6adba7fe484",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "content": "## Ingesta del documento base (RAG)\nEl **formulario** recibe el archivo de preguntas frecuentes. **Default Data Loader** lo lee, **Recursive Character Text Splitter** lo corta en fragmentos de 800 caracteres con 100 de superposición, **Embeddings Ollama (bge-m3)** convierte cada fragmento en un vector de 1024 dimensiones y **Supabase Vector Store** los guarda en la tabla `documents`.\nSe ejecuta una vez, o cuando cambia la información del consultorio.",
+        "height": 220,
+        "width": 620,
+        "color": 6
+      },
+      "id": "2655a961-ca8d-4eeb-8a44-e7e21dec7dc3",
+      "name": "Nota · Ingesta",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Cargar documento": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
