@@ -15,10 +15,10 @@ Agente de atención en n8n que responde las consultas administrativas de un cons
 | `workflow-secretario-consultorio.json` | Workflow principal (entrada, clasificación, ramas, RAG, turnos, avisos y escalado) |
 | `workflow-alertas-error.json` | Workflow de alertas: Error Trigger → Gmail |
 | `workflow-ingesta-documentos.json` | Workflow que carga el documento base en Supabase (indexación del RAG) |
-| `supabase/setup.sql` | Tabla `documents` con pgvector y función `match_documents` |
-| `documentos/preguntas-frecuentes.txt` | Documento base del RAG (datos ficticios) |
+| `setup.sql` | Tabla `documents` con pgvector y función `match_documents` |
+| `preguntas-frecuentes.txt` | Documento base del RAG (datos ficticios) |
 | `diagrama-arquitectura.svg` / `.png` | Diagrama del sistema |
-| `capturas/` | Canvas y ejecuciones de prueba |
+| `01-…` a `14-….png` | Capturas del canvas y de las ejecuciones de prueba |
 
 Los `.json` no incluyen claves: n8n exporta solo el nombre de cada credencial. Además, en esta copia pública reemplacé el mail de destino y el ID del calendario por valores de ejemplo.
 
@@ -60,7 +60,7 @@ La información del consultorio es **propia** (no está en el conocimiento gener
 
 El workflow tiene **6 secciones**, señaladas con notas en el canvas:
 
-![Canvas del workflow](capturas/01-canvas-workflow.png)
+![Canvas del workflow](01-canvas-workflow.png)
 
 | # | Sección | Nodos | Por qué está |
 |---|---|---|---|
@@ -119,12 +119,12 @@ En vez de elegir local **o** nube para todo, el diseño decide **qué datos van 
 | Turnos (por mensaje, Gemini) | 5-6 s |
 
 ### Vector store y embeddings
-- **Supabase con pgvector** (plan gratuito, región São Paulo), tabla `documents` con `vector(1024)` y la función `match_documents` (ver `supabase/setup.sql`). **RLS activado**: la tabla no se puede leer con la clave pública, y n8n usa la clave secreta solo como credencial interna.
+- **Supabase con pgvector** (plan gratuito, región São Paulo), tabla `documents` con `vector(1024)` y la función `match_documents` (ver `setup.sql`). **RLS activado**: la tabla no se puede leer con la clave pública, y n8n usa la clave secreta solo como credencial interna.
 - **Ingesta** (`workflow-ingesta-documentos.json`): formulario de n8n → Default Data Loader → **Recursive Character Text Splitter (chunks de 800 caracteres, superposición de 100)** → Embeddings bge-m3 → Supabase. Resultado: 6 fragmentos.
 - **Recuperación:** los **4** fragmentos más parecidos a la pregunta.
 - Supabase solo guarda la **información pública** del consultorio, nunca mensajes de pacientes.
 
-![Tabla documents en Supabase](capturas/12-supabase-tabla-documents.png)
+![Tabla documents en Supabase](12-supabase-tabla-documents.png)
 
 ---
 
@@ -147,11 +147,11 @@ Los dos puntos principales, en detalle:
 
 **1. La base vectorial (Supabase) no está disponible.** Durante las pruebas, el proyecto gratuito se pausó por una semana sin uso y la búsqueda devolvió un error de conexión. El flujo no se cortó: salió por la salida de error del nodo, le mandó a la licenciada un mail con la consulta y le respondió a la persona que su consulta fue derivada. En producción se evita con un plan pago o con una consulta periódica que mantenga el proyecto activo.
 
-![Error de Supabase derivado](capturas/10-error-supabase-escalado.png)
+![Error de Supabase derivado](10-error-supabase-escalado.png)
 
 **2. El modelo en la nube no responde.** Gemini devolvió 503 por alta demanda. El agente reintentó tres veces y, como seguía fallando, derivó el pedido de turno a la licenciada en lugar de dejar a la persona sin respuesta.
 
-![Reintentos de Gemini](capturas/11-error-gemini-reintentos.png)
+![Reintentos de Gemini](11-error-gemini-reintentos.png)
 
 ---
 
@@ -300,15 +300,15 @@ FORMATO DE RESPUESTA
 
 | | |
 |---|---|
-| ![Urgencia](capturas/02-urgencia.png) Urgencia | ![Saludo](capturas/03-saludo-clasificador.png) El clasificador decide "saludo" |
-| ![Información](capturas/04-informacion-rag.png) Información con RAG | ![Escalado](capturas/05-escalado-dato-inexistente.png) Dato inexistente → escalado |
-| ![Mail](capturas/06-mail-escalado.png) Mail recibido por la licenciada | ![Personal](capturas/07-consulta-personal.png) Consulta personal |
-| ![Turno](capturas/08-turno-horarios.png) Turno: feriados y agenda | ![Agendado](capturas/09-turno-agendado.png) Turno agendado tras la confirmación |
-| ![Calendario](capturas/14-turno-en-calendario.png) El turno en el calendario de prueba (martes 29) | |
+| ![Urgencia](02-urgencia.png) Urgencia | ![Saludo](03-saludo-clasificador.png) El clasificador decide "saludo" |
+| ![Información](04-informacion-rag.png) Información con RAG | ![Escalado](05-escalado-dato-inexistente.png) Dato inexistente → escalado |
+| ![Mail](06-mail-escalado.png) Mail recibido por la licenciada | ![Personal](07-consulta-personal.png) Consulta personal |
+| ![Turno](08-turno-horarios.png) Turno: feriados y agenda | ![Agendado](09-turno-agendado.png) Turno agendado tras la confirmación |
+| ![Calendario](14-turno-en-calendario.png) El turno en el calendario de prueba (martes 29) | |
 
 Ingesta del documento (workflow de indexación):
 
-![Flujo de ingesta](capturas/13-flujo-ingesta.png)
+![Flujo de ingesta](13-flujo-ingesta.png)
 
 ---
 
@@ -318,7 +318,7 @@ Ingesta del documento (workflow de indexación):
 2. Asignar las credenciales: Ollama (`http://127.0.0.1:11434`), Supabase, Google Gemini, Google Calendar OAuth2 y Gmail OAuth2.
 3. Reemplazar `licenciada@consultorio-ejemplo.com` por el mail real y elegir el calendario en las tres herramientas de Calendar.
 4. En Ollama: `ollama pull qwen2.5:7b` y `ollama pull bge-m3`.
-5. En Supabase: ejecutar `supabase/setup.sql` y cargar el documento con el workflow de ingesta.
+5. En Supabase: ejecutar `setup.sql` y cargar el documento con el workflow de ingesta.
 6. Publicar el workflow de alertas y elegirlo como **Error Workflow** en la configuración del principal.
 
 ## Mejoras previstas
